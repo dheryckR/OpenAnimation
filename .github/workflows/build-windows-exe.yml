@@ -1,4 +1,4 @@
-name: Build Windows EXE
+name: Build Windows EXE and Publish Release
 
 on:
   push:
@@ -12,9 +12,10 @@ jobs:
     permissions:
       contents: write
     steps:
-      - uses: actions/checkout@v4
+      - name: Checkout repository
+        uses: actions/checkout@v4
 
-      - name: Setup Node
+      - name: Setup Node.js
         uses: actions/setup-node@v4
         with:
           node-version: 20
@@ -23,15 +24,106 @@ jobs:
       - name: Setup Rust
         uses: dtolnay/rust-toolchain@stable
 
+      - name: Rust cache
+        uses: swatinem/rust-cache@v2
+        with:
+          workspaces: './src-tauri -> target'
+
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build Tauri app
+      - name: Build and publish Tauri release
         uses: tauri-apps/tauri-action@v0
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         with:
           tagName: ${{ github.ref_name }}
           releaseName: OpenAnimation Studio ${{ github.ref_name }}
+          releaseBody: |
+            ## OpenAnimation Studio ${{ github.ref_name }}
+
+            OpenAnimation Studio is an original, open-source 2D animation and storyboard suite prototype. This release packages the desktop application for Windows.
+
+            > **Original work notice:** OpenAnimation Studio does not copy, reverse-engineer, or reuse proprietary Toon Boom code, assets, file formats, or UI.
+
+            ### Highlights
+
+            - **Unified workspace** for storyboard, animation, rigging, compositing, and pipeline planning.
+            - **On-device AI assistant** for sketch analysis, character enhancement, rig generation, 360° turnaround previews, and animation assistance.
+            - **AI Chat** for natural command-style interaction with studio tools.
+
+            ### Features
+
+            #### Storyboard
+            - Create and manage scenes and panels.
+            - Panel timing (frame duration) and notes.
+            - Timeline panel selection, add, and delete.
+            - Animatic playback by cycling through panels.
+
+            #### Drawing & Canvas
+            - Interactive canvas for freehand drawing.
+            - Pointer Event support for mouse/touch/pen input (web build), including pressure-sensitive brush strokes.
+            - Tools: Brush, Eraser, Line, Rectangle, Ellipse.
+            - Brush size and color controls.
+            - Clear canvas action.
+            - Per-panel/per-frame drawing state saved in session.
+
+            #### Animation
+            - Frame timeline with add/next/previous controls.
+            - Layer management with visibility and active layer selection.
+            - FPS control.
+            - Onion skin toggle for animation reference.
+            - Frame playback.
+
+            #### Rigging & AI Character Tools
+            - Editable bone structure.
+            - AI sketch analysis (coverage/bounds report).
+            - AI character enhancement while preserving style intent.
+            - AI rig generation from the current sketch.
+            - 360° turnaround generation (8 angles) with preview and "Apply Selected to Canvas".
+            - Rig overlay preview with turn angle control.
+
+            #### Compositing
+            - Preview effect controls: Blur, Brightness, Contrast.
+            - Render/effect pipeline hooks ready for extension.
+
+            #### Pipeline & Export
+            - Project metadata fields (name, author, export format).
+            - Export PNG.
+            - Save/export project JSON including storyboard, animation, rig, compositing, pipeline, and AI metadata.
+
+            #### AI Chat
+            - Built-in chat panel for interacting with AI features.
+            - Supported commands/intents include: `analyze sketch`, `enhance character`, `generate rig`, `generate 360 turnaround`, `assist animation`, `style <name>`, mode switching, and `help`.
+
+            ### System Requirements
+
+            - **OS:** Windows 10 or Windows 11 (64-bit recommended)
+            - **WebView2:** Microsoft Edge WebView2 Runtime (usually preinstalled on modern Windows; installer may prompt if missing)
+            - **RAM:** 4 GB minimum, 8 GB recommended
+            - **Disk:** ~300 MB free space for installation and project files
+            - **Display/Input:** Mouse or touch/stylus recommended for drawing
+
+            ### Installation
+
+            1. Download the Windows installer asset from this release:
+               - `.msi` installer (recommended for standard Windows install), or
+               - `.exe` installer (NSIS installer, if attached by the build).
+            2. Run the downloaded installer.
+            3. If Windows SmartScreen appears, click **More info** then **Run anyway** (for unsigned community builds).
+            4. Follow the installer prompts to complete installation.
+            5. Launch **OpenAnimation Studio** from Start Menu or desktop shortcut.
+
+            ### Build / Source
+
+            - Source repository: https://github.com/dheryckR/OpenAnimation
+            - Web dev: `npm install && npm run dev`
+            - Tauri desktop dev: `npm run tauri:dev`
+            - Native Android port: see `android/README-ANDROID.md`
+
+            ### Known Notes
+
+            - The current AI is a deterministic/local prototype for offline responsiveness. Production-quality generation/deformation should integrate dedicated ML models and a vector rig solver.
+            - Tauri desktop packaging requires platform-specific build prerequisites when compiling from source.
           releaseDraft: false
           prerelease: false
